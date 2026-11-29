@@ -1,20 +1,54 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import "./index.css";
-import Navbar from "./components/Navbar";
-import Loader from "./components/Loader";
-import Home from "./pages/Home";
+import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useTheme } from "./theme";
+import Landing from "./components/landing/Landing";
+import LaptopStage from "./components/desktop/LaptopStage";
 
-function App() {
+// phase: "landing" -> "zoom" (camera dives into the screen) -> "desktop"
+export default function App() {
+  const [dark, toggleTheme] = useTheme();
+  const [phase, setPhase] = useState("landing");
+  const reduced = useReducedMotion();
+
+  const showLanding = phase !== "desktop";
+  const inside = phase !== "landing";
+
   return (
-    <BrowserRouter>
-      <Navbar />
-      <Routes>
-        <Route path="/my-portfolio/" element={<Home />} />
-        <Route path="/my-portfolio" element={<Home />} />
-      </Routes>
-      <Loader />
-    </BrowserRouter>
+    <>
+      {/* dark "void" the camera passes through between the page and the laptop */}
+      <motion.div
+        className="void"
+        initial={false}
+        animate={{ opacity: inside ? 1 : 0 }}
+        transition={{ duration: 0.6 }}
+      />
+
+      <AnimatePresence>
+        {showLanding && (
+          <Landing
+            key="landing"
+            dark={dark}
+            onToggleTheme={toggleTheme}
+            onEnter={() => setPhase("zoom")}
+            zooming={phase === "zoom"}
+            reduced={reduced}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {inside && (
+          <LaptopStage
+            key="stage"
+            dark={dark}
+            onToggleTheme={toggleTheme}
+            ready={phase === "desktop"}
+            reduced={reduced}
+            onArrived={() => setPhase("desktop")}
+            onExit={() => setPhase("landing")}
+          />
+        )}
+      </AnimatePresence>
+    </>
   );
 }
-
-export default App;
